@@ -898,7 +898,7 @@ $('tmBtn').addEventListener('click', () => {
 async function getJSON(url, label) {
   const emb = document.getElementById('d-' + url.replace('.json', ''));   // bản một tệp: dữ liệu nằm sẵn trong trang
   if (emb) return JSON.parse(emb.textContent);
-  const r = await fetch(url); if (!r.ok) throw new Error(url);
+  const r = await fetch(url + (window.APP_VER ? '?v=' + window.APP_VER : '')); if (!r.ok) throw new Error(url);
   if (!r.body || !r.body.getReader) return r.json();
   const rd = r.body.getReader(), parts = []; let got = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; $('loading').textContent = label + ' ' + Math.round(got / 1024) + ' KB'; }
