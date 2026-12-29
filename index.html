@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Technical English Coach</title>
 <meta name="claude:search" content="Ứng dụng học tiếng Anh kỹ thuật cho kỹ sư kinh doanh ngành điện, UPS, tủ điện và tự động hóa, chia lộ trình 7 mảng (ngữ pháp, đọc tài liệu, giao tiếp, xử lý sự cố, sản xuất và an toàn, thuyết trình, kinh doanh kỹ thuật) theo 3 cấp Cơ bản, Trung cấp, Nâng cao với 63 bài, chuẩn đầu ra từng cấp, bài kiểm tra và bài thực hành cuối cấp. Mỗi bài có từ vựng, ngữ pháp, nghe, đọc, nói, viết và tình huống thực tế; kèm thẻ từ ôn cách quãng có giọng đọc và đóng vai với AI. Giao diện báo chí trắng đỏ, có bảng tiến độ và lịch học mỗi tối. Còn gọi là flashcard, sổ tay từ vựng, app luyện tiếng Anh chuyên ngành.">
+<script>try{var t=localStorage.getItem("tec-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4d5963,#9db0bb);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bfdb);--pn:light-dark(#e3ecf0,#17252d);--ln:light-dark(#c8d4da,#2b3c46);--card:light-dark(#fff,#132028)}
+:root{color-scheme:light dark;--btn:light-dark(#e3120b,#c8261c);--on:light-dark(#fff,#10191e);--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4d5963,#9db0bb);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bfdb);--pn:light-dark(#e3ecf0,#17252d);--ln:light-dark(#c8d4da,#2b3c46);--card:light-dark(#fff,#132028)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:110px}
@@ -19,7 +20,7 @@ h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3.4vw,32px)}h3{font-si
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--ln);background:var(--card);cursor:pointer}
 button:hover{border-color:var(--ink)}button:disabled{opacity:.45;cursor:default}
-a>button{color:var(--ink)}button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}button.ghost{border-color:transparent;background:none}
+a>button{color:var(--ink)}button.pri{background:var(--btn);border-color:var(--btn);color:#fff;font-weight:600}button.ghost{border-color:transparent;background:none}
 :focus-visible{outline:3px solid var(--sl);outline-offset:2px}
 select,input[type=text],input[type=search],textarea{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--ln);border-radius:6px;background:var(--card)}
 .band{padding:clamp(24px,4vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
@@ -34,6 +35,7 @@ select,input[type=text],input[type=search],textarea{font-size:16px;min-height:44
 claude-header{display:flex;align-items:center;gap:12px;height:36px;padding:0 max(5vw,16px);border-bottom:1px solid var(--ln);font-size:14px;--claude-height:36px}
 .brand{font-weight:700;display:flex;gap:8px;align-items:center;white-space:nowrap}@media(max-width:480px){.brand .lg{display:none}}.brand i{width:10px;height:22px;background:var(--red);display:inline-block}
 .timer{margin-inline-start:auto;display:flex;gap:6px;align-items:center;white-space:nowrap}.timer button{min-height:28px;height:28px;padding:0 10px;font-size:14px}
+#thBtn{display:inline-flex;align-items:center;justify-content:center;width:32px;padding:0}#thBtn svg{width:16px;height:16px}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:2px solid var(--ink)}
 nav .scroll{display:flex;gap:2px;padding:0 max(5vw,16px);scrollbar-width:none}
 nav a{flex:none;padding:12px 12px 10px;color:var(--mut);text-decoration:none;font-weight:600;font-size:15px;border-bottom:4px solid transparent}
@@ -43,7 +45,7 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
 </style>
 <claude-header>
   <span class="brand"><i></i><span><span class="lg">Technical </span>English Coach</span></span>
-  <span class="timer"><span id="tm" class="mut">90:00</span><button id="tmBtn" type="button">Bắt đầu</button></span>
+  <span class="timer"><button id="thBtn" type="button" aria-label="Chuyển màn hình sáng hoặc tối" title="Chuyển màn hình sáng / tối"></button><span id="tm" class="mut">90:00</span><button id="tmBtn" type="button">Bắt đầu</button></span>
 </claude-header>
 <nav aria-label="Các phần học"><div class="scroll">
   <a href="#home">Hôm nay</a><a href="#lo-trinh">Lộ trình</a><a href="#the-tu">Thẻ từ</a><a href="#nghe-noi">Luyện thêm</a><a href="#tien-do">Tiến độ</a>
@@ -125,7 +127,7 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
 .ln.me .en.blur{filter:blur(6px);user-select:none}
 .said{grid-column:2/-1;font-size:15px;background:var(--pn);border-radius:6px;padding:8px 10px}.said .miss{color:var(--red);text-decoration:underline}.said b{color:var(--sl)}
 @media(max-width:600px){.ln{grid-template-columns:minmax(0,1fr)}.ln .act{justify-content:flex-start}.said{grid-column:1}}
-.rec{background:var(--red)!important;color:#fff;border-color:var(--red)!important}
+.rec{background:var(--btn)!important;color:#fff;border-color:var(--btn)!important}
 </style>
 <section id="v-nghe-noi" class="band hide" aria-labelledby="h-nn"><div class="wrap">
   <p class="kicker">Luyện thêm</p>
@@ -298,7 +300,7 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
 .tipb{border-inline-start:4px solid var(--red);background:var(--pn);padding:10px 14px;margin:14px 0;font-size:15px}
 .chipb{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chipb span{background:var(--pn);border-radius:4px;padding:2px 8px;font-size:14px}
 .ta{width:100%;min-height:150px}
-.doneb{background:var(--sl);color:#fff;padding:12px 16px;border-radius:6px;margin-top:12px}
+.doneb{background:var(--sl);color:var(--on);padding:12px 16px;border-radius:6px;margin-top:12px}
 .bnav{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--ln);padding-top:16px}
 .rtab{width:100%;border-collapse:collapse;font-size:15px}.rtab th,.rtab td{border-bottom:1px solid var(--ln);padding:8px;text-align:start;vertical-align:top}.rtab th{border-bottom:2px solid var(--ink)}
 .rtext{white-space:pre-wrap;background:var(--card);border:1px solid var(--ln);border-radius:6px;padding:16px}
