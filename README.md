@@ -11,6 +11,7 @@
   - **Nâng cao** (B1+ → B2): văn phong trang trọng, tiêu chuẩn IEC, hợp đồng, phân tích nguyên nhân gốc, thuyết trình cho lãnh đạo, đàm phán.
 - Mỗi bài khoảng 70 phút, 7 bước: từ vựng, ngữ pháp, nghe, đọc, nói, viết, tình huống thực tế.
 - Mỗi cấp kết thúc bằng bài kiểm tra 20 câu và 2 bài thực hành tổng hợp (viết, nói) chấm theo 4 tiêu chí.
+- Chuyên ngành IT (tự chọn): 12 bài, 4 bài mỗi cấp, cũng đủ 7 bước (mô tả thiết bị IT, hỏi nhu cầu, phiếu hỗ trợ, gói giải pháp; so sánh cloud và tại chỗ, SLA, xử lý sự cố mạng, demo SaaS; thông báo sự cố bảo mật, đề xuất chuyển đổi, đàm phán hợp đồng dịch vụ, business case AI), cuối chuyên ngành có kiểm tra 20 câu và 2 bài thực hành.
 - Bài tập tự chấm ngoài trắc nghiệm: sửa câu sai, nghe và chép lại, gõ từ còn thiếu.
 - Thẻ từ ôn cách quãng (hơn 1.600 thẻ), có giọng đọc; tự thêm thẻ của riêng bạn.
 - Sổ lỗi sai: câu làm sai quay lại sau 1, 3, 7, 21 ngày; trang Tiến độ có tỷ lệ đúng theo từng kỹ năng.

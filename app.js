@@ -470,8 +470,11 @@ const nextLesson = () => K.path.find(id => lvOf(id) >= (S.set.lv || 1) && !lDone
 const testPass = lv => !!(S.tests['b' + lv] && S.tests['b' + lv].best >= 14);
 const capS = lv => (S.tests['c' + lv] && S.tests['c' + lv].s) || [0, 0];
 const capDone = lv => capS(lv).every(Boolean);
-const lvComplete = lv => lvDoneN(lv) === 21 && testPass(lv) && capDone(lv);
-const modOf = l => K.mods[l.mod - 1];
+const itDoneN = () => K.itpath.filter(lDone).length;
+const lvComplete = lv => (lv === 4 ? itDoneN() === K.itpath.length : lvDoneN(lv) === 21) && testPass(lv) && capDone(lv);
+const modOf = l => l.mod === 8 ? K.itmod : K.mods[l.mod - 1];
+const modCount = l => K.lessons.filter(x => x.mod === l.mod && x.lv === l.lv).length;
+const nextIt = cur => { const p = K.itpath, i = p.indexOf(cur); return p.slice(i + 1).find(id => !lDone(id)) || p.find(id => id !== cur && !lDone(id)) || null; };
 function stepDone(i) {
   const p = lp(curL.id); if (p.s[i]) return;
   p.s[i] = 1;
@@ -500,7 +503,7 @@ const micBtn = (id, label) => dict ? '<button type="button" class="spk" data-lmi
 const BETTER = { 1: 'tiếng Anh đơn giản, câu ngắn (trình độ B1)', 2: 'tiếng Anh rõ ràng, tự nhiên trong công việc (trình độ B1+)', 3: 'tiếng Anh chuyên nghiệp, trang trọng khi cần (trình độ B2)' };
 function fbPrompt(kind, task, points, ans, spoken, lv, rubric) {
   lv = lv || curLv();
-  return 'Bạn là giáo viên tiếng Anh kỹ thuật, chấm bài cho một người Việt làm Sales Engineer ngành điện (UPS, tủ điện, tự động hóa), tiếng Anh ' + lvTxt(lv) + '. Chấm theo đúng yêu cầu của cấp này, không quá dễ, không quá khắt khe.\n'
+  return 'Bạn là giáo viên tiếng Anh kỹ thuật, chấm bài cho một người Việt làm Sales Engineer ngành điện và công nghệ (UPS, tủ điện, tự động hóa, giải pháp IT), tiếng Anh ' + lvTxt(lv) + '. Chấm theo đúng yêu cầu của cấp này, không quá dễ, không quá khắt khe.\n'
     + 'Loại bài: ' + kind + '.\nĐề bài: ' + task + (points && points.length ? '\nCần có các ý: ' + points.join('; ') : '') + '\n'
     + (spoken ? 'Bài này được chuyển từ giọng nói thành chữ, có thể thiếu dấu câu và chữ hoa: đừng trừ điểm phần đó.\n' : '')
     + 'Bài của người học:\n---\n' + ans.slice(0, 3000) + '\n---\n'
@@ -593,6 +596,11 @@ function renderNav() {
   const p = lp(curL.id), nid = nextLesson();
   let h = '<span>' + (curS > 0 ? '<button type="button" data-st="' + (curS - 1) + '">← ' + LSTEP[curS - 1][0] + '</button>' : '') + '</span>';
   if (curS < 6) h += '<button type="button" class="pri" data-st="' + (curS + 1) + '">' + LSTEP[curS + 1][0] + ' →</button>';
+  else if (p.d && curL.mod === 8) {
+    const ni = nextIt(curL.id), itEnd = !ni && !(testPass(4) && capDone(4));
+    h += '<span class="row">' + (itEnd ? '<a href="#kiem-tra-4"><button type="button" class="pri">Kiểm tra chuyên ngành IT →</button></a>' : '')
+      + (ni ? '<a href="#bai-' + ni + '"><button type="button" class="pri">Bài IT tiếp theo →</button></a>' : '') + '</span>';
+  }
   else if (p.d) {
     const lv = curL.lv, lvEnd = lvDoneN(lv) === 21 && !(testPass(lv) && capDone(lv));
     h += '<span class="row">' + (lvEnd ? '<a href="#kiem-tra-' + lv + '"><button type="button"' + (nid ? '' : ' class="pri"') + '>Kiểm tra cấp ' + LVN[lv] + ' →</button></a>' : '')
@@ -609,7 +617,7 @@ function openLesson(id) {
   const l = byL[id]; if (!l) return false;
   if (!curL || curL.id !== id) { curL = l; const p = lp(id); curS = Math.max(0, p.s.indexOf(0)); if (curS < 0) curS = 0; }
   const m = modOf(l);
-  $('bKick').textContent = m.en + ' · ' + m.vi + ' · Cấp ' + LVN[l.lv] + ' · Bài ' + l.no + '/3';
+  $('bKick').textContent = m.en + ' · ' + m.vi + ' · Cấp ' + LVN[l.lv] + ' · Bài ' + l.no + '/' + modCount(l);
   $('bTitle').textContent = l.title; $('bGoal').textContent = 'Mục tiêu: ' + l.goal;
   renderStepper(); renderStepBody(); renderNav();
   return true;
@@ -708,6 +716,11 @@ function renderPath() {
       + K.levels.map(lv => '<div><div class="lvh">' + esc(lv.name) + ' · ' + esc(lv.cefr) + '</div><p class="cando">' + esc(m.can[lv.id - 1]) + '</p>'
         + ls.filter(l => l.lv === lv.id).map(l => { const c = lCount(l.id), st = lDone(l.id) ? 'done' : c ? 'doing' : ''; return '<a class="lc ' + st + '" href="#bai-' + l.id + '"><b>Bài ' + l.no + (st === 'done' ? ' · xong' : c ? ' · ' + c + '/7' : '') + '</b>' + esc(l.title) + '</a>'; }).join('') + '</div>').join('') + '</div>';
   }).join('');
+  const m8 = K.itmod, itl = K.itpath.map(id => byL[id]), dn8 = itDoneN(), ni = nextIt(), tb4 = S.tests.b4, cs4 = capS(4).filter(Boolean).length;
+  const lcard = l => { const c = lCount(l.id), st = lDone(l.id) ? 'done' : c ? 'doing' : ''; return '<a class="lc ' + st + '" href="#bai-' + l.id + '"><b>Bài ' + l.no + (st === 'done' ? ' · xong' : c ? ' · ' + c + '/7' : '') + '</b>' + esc(l.title) + '</a>'; };
+  $('lrIt').innerHTML = '<div class="modr"><div><h3>' + esc(m8.en) + '</h3><div class="vi">' + esc(m8.vi) + '</div><ul>' + m8.desc.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul><div class="mprog"><b style="width:' + (100 * dn8 / itl.length) + '%"></b></div><div class="small mut" style="margin-top:4px">' + dn8 + '/' + itl.length + ' bài · Kiểm tra: ' + (tb4 ? tb4.best + '/20' + (tb4.best >= 14 ? ' (đạt)' : '') : 'chưa làm') + ' · Thực hành: ' + cs4 + '/2' + (lvComplete(4) ? ' · hoàn thành' : '') + '</div>'
+    + '<div class="row" style="margin-top:10px">' + (ni ? '<a href="#bai-' + ni + '"><button type="button" class="pri">' + (dn8 || lCount(ni) ? 'Học tiếp bài IT' : 'Bắt đầu chuyên ngành IT') + '</button></a>' : '') + '<a href="#kiem-tra-4"><button type="button">Kiểm tra chuyên ngành IT</button></a></div></div>'
+    + K.levels.map(lv => '<div><div class="lvh">' + esc(lv.name) + ' · ' + esc(lv.cefr) + '</div><p class="cando">' + esc(m8.can[lv.id - 1]) + '</p>' + itl.filter(l => l.lv === lv.id).map(lcard).join('') + '</div>').join('') + '</div>';
 }
 $('lrLv').addEventListener('click', e => { const b = e.target.closest('[data-lv]'); if (!b) return; S.set.lv = +b.dataset.lv; persist('prefs'); renderPath(); });
 $('lrLevels').addEventListener('click', e => { const b = e.target.closest('[data-golv]'); if (!b) return; S.set.lv = +b.dataset.golv; persist('prefs'); const nid = nextLesson(); location.hash = nid ? '#bai-' + nid : '#kiem-tra-' + S.set.lv; });
@@ -717,11 +730,11 @@ let kLv = 1;
 const kSt = {};
 const kS = () => kSt[kLv] || (kSt[kLv] = { ans: {}, ord: null, sub: false });
 function renderTest() {
-  const lv = K.levels[kLv - 1], qs = K.tests[kLv], st = kS(), tb = S.tests['b' + kLv];
+  const isIt = kLv === 4, lv = isIt ? K.itlv : K.levels[kLv - 1], qs = K.tests[kLv], st = kS(), tb = S.tests['b' + kLv];
   if (!st.ord) st.ord = qs.map(q => shuffle(q.o.length));
-  $('kKick').textContent = 'Cuối cấp ' + lv.name + ' · ' + lv.cefr;
-  $('h-kt').textContent = 'Kiểm tra và thực hành cấp ' + lv.name;
-  $('kIntro').textContent = 'Phần 1 là 20 câu tổng hợp của 21 bài, đạt từ 14/20. Phần 2 là hai bài thực hành sát công việc: một bài viết và một bài nói. Xong cả hai phần là hoàn thành cấp.' + (tb ? ' Điểm trắc nghiệm cao nhất của bạn: ' + tb.best + '/20.' : '');
+  $('kKick').textContent = (isIt ? 'Cuối chuyên ngành IT · ' : 'Cuối cấp ' + lv.name + ' · ') + lv.cefr;
+  $('h-kt').textContent = isIt ? 'Kiểm tra và thực hành chuyên ngành IT' : 'Kiểm tra và thực hành cấp ' + lv.name;
+  $('kIntro').textContent = 'Phần 1 là 20 câu tổng hợp của ' + (isIt ? '12 bài IT' : '21 bài') + ', đạt từ 14/20. Phần 2 là hai bài thực hành sát công việc: một bài viết và một bài nói. Xong cả hai phần là hoàn thành ' + (isIt ? 'chuyên ngành.' : 'cấp.') + (tb ? ' Điểm trắc nghiệm cao nhất của bạn: ' + tb.best + '/20.' : '');
   $('kq').innerHTML = qs.map((q, i) => {
     const a = st.ans[i];
     return '<li><p>' + esc(q.q) + '</p><div class="opts">' + st.ord[i].map(oi => '<button type="button" data-k="' + i + '" data-o="' + oi + '" class="' + (st.sub ? (oi === q.a ? 'ok' : oi === a ? 'no' : '') : (oi === a ? 'sel' : '')) + '"' + (st.sub ? ' disabled' : '') + '>' + esc(q.o[oi]) + '</button>').join('') + '</div>' + (st.sub && a !== q.a ? '<div class="why">' + esc(q.x) + '</div>' : '') + '</li>';
@@ -754,7 +767,7 @@ function renderCap() {
       + '<textarea class="ta" id="' + id + '" data-cdraft="' + id + '" aria-label="Bài làm" placeholder="' + (t.kind === 'nói' ? 'Nói hoặc gõ bài trình bày bằng tiếng Anh…' : 'Viết bằng tiếng Anh…') + '">' + esc(v) + '</textarea>'
       + '<div class="row" style="margin-top:8px">' + (t.kind === 'nói' && dict ? '<button type="button" class="spk" data-cmic="' + i + '">Nói vào ô</button>' : '') + (sample ? '<button type="button" class="pri" data-cfb="' + i + '">Claude chấm theo tiêu chí</button>' : '') + '<button type="button" data-cmod="' + i + '">Xem bài mẫu</button><span class="small mut" id="' + id + 'St"></span></div>'
       + '<pre class="out" id="' + id + 'Out"></pre><div class="model hide" id="' + id + 'Mod"><div class="row" style="justify-content:space-between"><b>Bài mẫu</b>' + sayBtn(t.sample) + '</div><pre>' + esc(t.sample) + '</pre></div></div>';
-  }).join('') + (lvComplete(kLv) ? '<p class="doneb">Bạn đã hoàn thành cấp ' + esc(LVN[kLv]) + ': đủ 21 bài, đạt trắc nghiệm và xong hai bài thực hành.</p>' : '');
+  }).join('') + (lvComplete(kLv) ? '<p class="doneb">Bạn đã hoàn thành ' + (kLv === 4 ? 'chuyên ngành IT: đủ 12 bài' : 'cấp ' + esc(LVN[kLv]) + ': đủ 21 bài') + ', đạt trắc nghiệm và xong hai bài thực hành.</p>' : '');
 }
 function capDoneMark(i) {
   const s = capS(kLv).slice(); if (s[i]) return; s[i] = 1; S.tests['c' + kLv] = { s }; persist('prefs');
@@ -776,7 +789,7 @@ $('kCap').addEventListener('click', async e => {
   if (fb) {
     const i = +fb.dataset.cfb, t = K.cap[kLv][i], id = capKey(i), ans = $(id).value.trim();
     if (wc(ans) < 25) { $(id + 'St').textContent = 'Bài còn ngắn quá. Làm đầy đủ rồi hãy nhờ chấm.'; return; }
-    const r = await ask(fbPrompt('bài thực hành cuối cấp, phần ' + t.kind + ': ' + t.title, t.task, t.points, ans, !!capFlag[id], kLv, true), $(id + 'Out'), $(id + 'St'));
+    const r = await ask(fbPrompt('bài thực hành cuối cấp, phần ' + t.kind + ': ' + t.title, t.task, t.points, ans, !!capFlag[id], kLv === 4 ? 2 : kLv, true), $(id + 'Out'), $(id + 'St'));
     if (r) capDoneMark(i);
     return;
   }
@@ -825,8 +838,8 @@ function renderProg() {
   }).concat([['Học hết ' + nf(C.length) + ' thẻ từ', left ? 'khoảng ' + viDate(finish) + ' nếu học ' + S.set.newPer + ' thẻ mới/ngày' : 'đã xong']])
     .map(([a, b]) => '<li><span>' + esc(a) + '</span><b>' + esc(b) + '</b></li>').join('')
     + '<li class="small mut">Ước tính theo nhịp ' + perWeek + ' bài/tuần' + (recent ? ' (4 tuần qua bạn học ' + recent + ' bài)' : '') + '.</li>';
-  $('pLes').innerHTML = K.mods.map(m => { const ls = K.lessons.filter(l => l.mod === m.id), dn = ls.filter(l => lDone(l.id)).length; return '<div class="chb"><span>' + m.id + '. ' + esc(m.en) + '</span><span class="t"><b style="width:' + (100 * dn / ls.length) + '%"></b></span><span class="mut">' + dn + '/' + ls.length + ' bài</span></div>'; }).join('')
-    + '<ul class="ms">' + K.levels.map(lv => { const tb = S.tests['b' + lv.id]; return '<li><span>' + esc(lv.name) + ': ' + lvDoneN(lv.id) + '/21 bài · trắc nghiệm ' + (tb ? tb.best + '/20' : 'chưa làm') + ' · thực hành ' + capS(lv.id).filter(Boolean).length + '/2</span><b>' + (lvComplete(lv.id) ? 'Hoàn thành' : '') + '</b></li>'; }).join('') + '</ul>';
+  $('pLes').innerHTML = [...K.mods, K.itmod].map(m => { const ls = K.lessons.filter(l => l.mod === m.id), dn = ls.filter(l => lDone(l.id)).length; return '<div class="chb"><span>' + m.id + '. ' + esc(m.en) + '</span><span class="t"><b style="width:' + (100 * dn / ls.length) + '%"></b></span><span class="mut">' + dn + '/' + ls.length + ' bài</span></div>'; }).join('')
+    + '<ul class="ms">' + K.levels.map(lv => { const tb = S.tests['b' + lv.id]; return '<li><span>' + esc(lv.name) + ': ' + lvDoneN(lv.id) + '/21 bài · trắc nghiệm ' + (tb ? tb.best + '/20' : 'chưa làm') + ' · thực hành ' + capS(lv.id).filter(Boolean).length + '/2</span><b>' + (lvComplete(lv.id) ? 'Hoàn thành' : '') + '</b></li>'; }).join('') + '<li><span>Chuyên ngành IT: ' + itDoneN() + '/12 bài · trắc nghiệm ' + (S.tests.b4 ? S.tests.b4.best + '/20' : 'chưa làm') + ' · thực hành ' + capS(4).filter(Boolean).length + '/2</span><b>' + (lvComplete(4) ? 'Hoàn thành' : '') + '</b></li></ul>';
   $('pSk').innerHTML = Object.keys(SKILL).filter(k => S.st[k] && S.st[k][1]).map(k => { const [o, n] = S.st[k], p = Math.round(100 * o / n); return '<div class="chb"><span>' + esc(SKILL[k]) + ' <span class="mut">(' + n + ' câu)</span></span><span class="t"><b style="width:' + p + '%' + (p < 60 ? ';background:var(--warn)' : '') + '"></b></span><span class="mut" title="' + o + '/' + n + ' câu đúng">' + p + '% đúng</span></div>'; }).join('') || '<p class="small mut">Chưa có dữ liệu. Làm bài học, bài kiểm tra hay câu hỏi tự động hóa, app sẽ tính tỷ lệ đúng theo từng kỹ năng.</p>';
   const mN = Object.keys(S.mis).length, mD = misDue().length;
   $('pMis').innerHTML = mN ? 'Sổ lỗi sai đang có <b>' + mN + '</b> câu, <b>' + mD + '</b> câu đến hạn hôm nay. ' + (mD ? '<a href="#loi-sai">Ôn ngay</a>' : '') : 'Sổ lỗi sai đang trống.';
@@ -1029,7 +1042,7 @@ $('myAdd').addEventListener('click', () => {
 });
 $('myAi').addEventListener('click', async () => {
   const t = $('myT').value.trim(); if (!t) { $('mySt').textContent = 'Gõ từ tiếng Anh trước đã.'; return; }
-  const prompt = 'Bạn là từ điển Anh – Việt cho kỹ sư kinh doanh ngành điện, UPS, tủ điện và tự động hóa. Với từ hoặc cụm từ "' + t.slice(0, 120) + '", trả về đúng một đối tượng JSON, không giải thích thêm, dạng: {"mean":"nghĩa tiếng Việt ngắn gọn theo ngữ cảnh kỹ thuật","ipa":"phiên âm IPA kiểu Mỹ","pos":"từ loại bằng tiếng Việt","ex":"một câu ví dụ tiếng Anh ngắn trong công việc kinh doanh kỹ thuật","exvi":"bản dịch tiếng Việt của câu ví dụ"}';
+  const prompt = 'Bạn là từ điển Anh – Việt cho kỹ sư kinh doanh ngành điện, UPS, tủ điện, tự động hóa và IT. Với từ hoặc cụm từ "' + t.slice(0, 120) + '", trả về đúng một đối tượng JSON, không giải thích thêm, dạng: {"mean":"nghĩa tiếng Việt ngắn gọn theo ngữ cảnh kỹ thuật","ipa":"phiên âm IPA kiểu Mỹ","pos":"từ loại bằng tiếng Việt","ex":"một câu ví dụ tiếng Anh ngắn trong công việc kinh doanh kỹ thuật","exvi":"bản dịch tiếng Việt của câu ví dụ"}';
   const r = await ask(prompt, null, $('mySt'));
   if (!r) return;
   try {
@@ -1094,7 +1107,7 @@ function renderTopic() {
     + '<h3>Khách hay hỏi</h3>' + tp.faq.map(([q, a, vi]) => '<div class="faq"><p><b>' + esc(q) + '</b> ' + sayBtn(q) + '</p><p>' + esc(a) + ' ' + sayBtn(a) + '</p><p class="small mut">' + esc(vi) + '</p></div>').join('')
     + '<h3>Lưu ý khi tư vấn</h3><ul class="gp">' + tp.tips.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'
     + '<h3>Kiểm tra nhanh</h3><ol class="qz">' + tp.quiz.map((q, qi) => { const k = tp.id + '_' + qi, ord = lOrd['td' + k] || (lOrd['td' + k] = shuffle(q.o.length)), a = tdAns[k]; return '<li><p>' + esc(q.q) + '</p><div class="opts">' + ord.map(oi => '<button type="button" data-tdq="' + k + '" data-o="' + oi + '" class="' + (a == null ? '' : oi === q.a ? 'ok' : oi === a ? 'no' : '') + '"' + (a != null ? ' disabled' : '') + '>' + esc(q.o[oi]) + '</button>').join('') + '</div>' + (a != null ? '<div class="why">' + (a === q.a ? 'Đúng. ' : 'Chưa đúng. ') + esc(q.x) + '</div>' : '') + '</li>'; }).join('') + '</ol>'
-    + (tp.rel.length ? '<h3>Bài học liên quan</h3><ul class="gp">' + tp.rel.filter(id => byL[id]).map(id => '<li><a href="#bai-' + id + '">' + esc('Cấp ' + LVN[byL[id].lv] + ' · ' + byL[id].title) + '</a></li>').join('') + '</ul>' : '');
+    + (tp.rel.length ? '<h3>Bài học liên quan</h3><ul class="gp">' + tp.rel.filter(id => byL[id]).map(id => '<li><a href="#bai-' + id + '">' + esc((byL[id].mod === 8 ? 'Chuyên ngành IT · ' : '') + 'Cấp ' + LVN[byL[id].lv] + ' · ' + byL[id].title) + '</a></li>').join('') + '</ul>' : '');
   $('soBody').innerHTML = h;
 }
 $('soQ').addEventListener('input', () => renderSoTay());
@@ -1122,7 +1135,7 @@ function route() {
   if (h === 'bai') { const nid = nextLesson(); location.replace('#' + (nid ? 'bai-' + nid : 'lo-trinh')); return; }
   if (h === 'kiem-tra') { location.replace('#kiem-tra-' + (S.set.lv || 1)); return; }
   if (h.startsWith('bai-')) { v = openLesson(h.slice(4)) ? 'bai' : 'lo-trinh'; }
-  const km = /^kiem-tra-([123])$/.exec(h); if (km) { v = 'kiem-tra'; if (kLv !== +km[1]) { kLv = +km[1]; delete $('kGo').dataset.warn; } }
+  const km = /^kiem-tra-([1234])$/.exec(h); if (km) { v = 'kiem-tra'; if (kLv !== +km[1]) { kLv = +km[1]; delete $('kGo').dataset.warn; } }
   let sub = h;
   if (SOTAY[h]) { v = 'so-tay'; soMode = SOTAY[h]; soTopic = null; }
   if (h.startsWith('td-')) { v = 'so-tay'; soTopic = h.slice(3); soMode = soTopic[0] === 'i' ? 'it' : 'td'; sub = TSET[soMode].hash; }
