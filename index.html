@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--btn:light-dark(#e3120b,#c8261c);--on:light-dark(#fff,#10191e);--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4d5963,#9db0bb);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bfdb);--pn:light-dark(#e3ecf0,#17252d);--ln:light-dark(#c8d4da,#2b3c46);--card:light-dark(#fff,#132028)}
+:root{color-scheme:light dark;--btn:light-dark(#e3120b,#c8261c);--on:light-dark(#fff,#10191e);--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mut:light-dark(#4d5963,#9db0bb);--red:light-dark(#e3120b,#ff5a4c);--sl:light-dark(#2e6f8e,#86bfdb);--pn:light-dark(#e3ecf0,#17252d);--ln:light-dark(#c8d4da,#2b3c46);--card:light-dark(#fff,#132028);--warn:light-dark(#b25d00,#f0a24a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:110px}
@@ -48,8 +48,10 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
   <span class="timer"><button id="thBtn" type="button" aria-label="Chuyển màn hình sáng hoặc tối" title="Chuyển màn hình sáng / tối"></button><span id="tm" class="mut">90:00</span><button id="tmBtn" type="button">Bắt đầu</button></span>
 </claude-header>
 <nav aria-label="Các phần học"><div class="scroll">
-  <a href="#home">Hôm nay</a><a href="#lo-trinh">Lộ trình</a><a href="#the-tu">Thẻ từ</a><a href="#nghe-noi">Luyện thêm</a><a href="#tien-do">Tiến độ</a>
+  <a href="#home">Hôm nay</a><a href="#lo-trinh">Lộ trình</a><a href="#the-tu">Ôn tập</a><a href="#so-tay">Sổ tay</a><a href="#nghe-noi">Luyện thêm</a><a href="#tien-do">Tiến độ</a>
 </div></nav>
+<div class="subnav hide" id="subnavO"><a href="#the-tu">Thẻ từ</a><a href="#loi-sai">Sổ lỗi sai</a></div>
+<div class="subnav hide" id="subnavS"><a href="#so-tay">Mẫu câu</a><a href="#email-mau">Email mẫu</a><a href="#tu-dong-hoa">Tự động hóa</a></div>
 <div class="subnav hide" id="subnav"><a href="#nghe-noi">Hội thoại</a><a href="#datasheet">Datasheet</a><a href="#email">Email</a><a href="#phong-van">Đóng vai AI</a></div>
 
 <p id="loading" class="band mut">Đang tải bộ thẻ…</p>
@@ -114,6 +116,16 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
       <h3 style="margin-top:24px">Tra cứu nhanh</h3>
       <input type="search" id="q" placeholder="Gõ từ tiếng Anh hoặc tiếng Việt" aria-label="Tra cứu thẻ">
       <ul class="res" id="res"></ul>
+      <h3 style="margin-top:24px">Thẻ của tôi (<span id="myN">0</span>)</h3>
+      <p class="small mut" style="margin-top:0">Gặp từ mới ở chỗ làm, ghi vào đây để ôn cùng các thẻ khác.</p>
+      <div class="myf">
+        <input type="text" id="myT" placeholder="Từ hoặc cụm từ tiếng Anh" aria-label="Từ tiếng Anh" autocapitalize="off">
+        <input type="text" id="myM" placeholder="Nghĩa tiếng Việt" aria-label="Nghĩa tiếng Việt">
+        <input type="text" id="myE" placeholder="Câu ví dụ (không bắt buộc)" aria-label="Câu ví dụ">
+        <div class="row"><button type="button" class="pri" id="myAdd">Thêm thẻ</button><button type="button" id="myAi" class="hide">Claude điền giúp</button></div>
+        <p class="small mut" id="mySt" aria-live="polite"></p>
+      </div>
+      <ul class="res myl" id="myUl"></ul>
     </aside>
   </div>
 </div></section>
@@ -242,6 +254,36 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
 #h-pg{margin-bottom:20px}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px;max-width:420px}.days i{aspect-ratio:1;border-radius:3px;background:var(--pn);font-style:normal;font-size:11px;display:grid;place-items:center;color:var(--mut)}
 .ms{list-style:none;padding:0;margin:8px 0 0}.ms li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}
 </style>
+<style>
+.titem{border:1px solid var(--ln);border-radius:8px;padding:12px;margin:10px 0;background:var(--card)}.titem.ok{border-color:var(--sl)}.titem.no{border-color:var(--red)}
+.tline{display:flex;gap:8px;align-items:flex-start}.tline .tta{min-height:0;flex:1}.tline .tin{flex:1;min-width:0}.tline button{flex:none}
+@media(max-width:560px){.tline{flex-direction:column;align-items:stretch}.tline .tta{min-height:4.6em}.tline button{align-self:flex-start}}
+.tq1{margin:0 0 4px;font-size:17px}.blank{color:var(--red)}
+mark{background:color-mix(in srgb,var(--red) 22%,transparent);color:inherit;border-radius:3px;padding:0 2px}mark.ph{background:color-mix(in srgb,var(--sl) 22%,transparent)}
+.mq{font-size:20px;font-weight:600;margin:10px 0}.mbox{border:1px solid var(--ln);border-radius:8px;padding:16px;background:var(--card);margin-top:20px}
+.myf{display:grid;gap:6px}.myl li{display:block;cursor:pointer}.myl li .spk{float:right;min-height:28px}
+.sotq{max-width:520px;margin:12px 0 4px}.sotq input{width:100%}.myf input{width:100%}
+.phh{margin:28px 0 4px;font-size:19px}.phl{list-style:none;padding:0;margin:0}.phl li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)}.phl .en{font-weight:500}.phl .vi{color:var(--mut);font-size:15px}.phl .act{display:flex;gap:4px;align-items:flex-start;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:560px){.phl li{grid-template-columns:minmax(0,1fr)}.phl .act{justify-content:flex-start}}
+.emd{border:1px solid var(--ln);border-radius:8px;padding:12px 16px;margin:10px 0;background:var(--card)}.emd summary{cursor:pointer}.emb{white-space:pre-wrap;font:inherit;font-size:15px;background:var(--pn);border-radius:6px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.tdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:16px}.tdc{display:flex;flex-direction:column;gap:4px;border:1px solid var(--ln);border-top:4px solid var(--sl);border-radius:8px;padding:14px;background:var(--card);color:var(--ink);text-decoration:none}.tdc:hover{border-top-color:var(--red)}.tdc .k{color:var(--mut);font-weight:700;font-size:13px}.tdc b{font-size:17px}
+.faq{border-inline-start:4px solid var(--sl);background:var(--pn);padding:8px 14px;margin:10px 0;border-radius:0 6px 6px 0}.faq p{margin:6px 0}
+#soBody h3{margin-top:28px}
+</style>
+<section id="v-loi-sai" class="band hide" aria-labelledby="h-ls"><div class="wrap tq">
+  <p class="kicker">Ôn tập</p>
+  <h2 id="h-ls">Sổ lỗi sai</h2>
+  <p class="mut">Câu bạn làm sai trong bài học, bài kiểm tra và phần tự động hóa sẽ vào đây. Mỗi câu quay lại sau 1, 3, 7 rồi 21 ngày; đúng đủ 4 lần thì rời sổ, sai thì làm lại từ đầu.</p>
+  <div class="figs" id="mStat" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+  <div class="mbox" id="mBox" aria-live="polite"></div>
+</div></section>
+<section id="v-so-tay" class="band hide" aria-labelledby="h-st"><div class="wrap">
+  <p class="kicker">Sổ tay</p>
+  <h2 id="h-st">Mẫu câu theo tình huống</h2>
+  <p class="mut" id="soIntro"></p>
+  <div class="sotq"><input type="search" id="soQ" placeholder="Tìm theo tiếng Anh hoặc tiếng Việt, ví dụ: báo giá, delay" aria-label="Tìm trong sổ tay"></div>
+  <div id="soBody"></div>
+</div></section>
 <section id="v-tien-do" class="band hide" aria-labelledby="h-pg"><div class="wrap">
   <p class="kicker">Tiến độ</p>
   <h2 id="h-pg">Bạn đang đi tới đâu</h2>
@@ -249,7 +291,7 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
     <div><div class="figs" id="pFigs"></div><h3 style="margin-top:24px">Bài học theo mảng (3 cấp, 9 bài mỗi mảng)</h3><div id="pLes"></div><h3 style="margin-top:24px">28 ngày gần nhất</h3><p class="small mut">Màu càng đậm, ngày đó học càng nhiều phần.</p><div class="days" id="pDays"></div>
       <h3 style="margin-top:24px">Mốc của lộ trình</h3><ul class="ms" id="pMs"></ul>
       <div id="pBak" class="note hide"><h3>Sao lưu tiến độ</h3><p class="small">Bản web lưu tiến độ trong trình duyệt này. Tải tệp tiến độ để giữ an toàn hoặc mang sang máy khác, rồi bấm Nhập tiến độ ở máy kia.</p><div class="row"><button type="button" id="pExp">Tải tiến độ về máy</button><label class="row" style="gap:6px"><span class="small">Nhập tiến độ:</span><input type="file" id="pImp" accept="application/json,.json"></label></div><p class="small mut" id="pBakSt"></p></div></div>
-    <div><h3>Thẻ đã học theo chương</h3><p class="small mut">Xanh: đã học. Đỏ: đã thuộc chắc (khoảng ôn từ 21 ngày trở lên).</p><div id="pCh"></div></div>
+    <div><h3>Tỷ lệ đúng theo kỹ năng</h3><p class="small mut">Thanh màu cam: dưới 60%, nên ôn thêm phần đó.</p><div id="pSk"></div><p class="small" id="pMis" style="margin:12px 0 24px"></p><h3>Thẻ đã học theo chương</h3><p class="small mut">Xanh: đã học. Đỏ: đã thuộc chắc (khoảng ôn từ 21 ngày trở lên).</p><div id="pCh"></div></div>
   </div>
 </div></section>
 
@@ -328,7 +370,7 @@ nav a[aria-current=page]{color:var(--ink);border-color:var(--red)}
   <div id="kCap"></div>
 </div></section>
 
-<script>window.APP_VER="21e78565"</script>
-<script src="app.js?v=21e78565"></script>
+<script>window.APP_VER="1bfe0f10"</script>
+<script src="app.js?v=1bfe0f10"></script>
 </body>
 </html>
