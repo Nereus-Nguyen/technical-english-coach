@@ -1,6 +1,6 @@
 # Technical English Coach
 
-Ứng dụng web tự học tiếng Anh kỹ thuật cho kỹ sư kinh doanh ngành điện: UPS và trung tâm dữ liệu, tủ điện, tự động hóa.
+Ứng dụng web tự học tiếng Anh kỹ thuật cho kỹ sư kinh doanh ngành điện và công nghệ: UPS và trung tâm dữ liệu, tủ điện, tự động hóa, IT.
 
 ## Chương trình
 
@@ -14,7 +14,7 @@
 - Bài tập tự chấm ngoài trắc nghiệm: sửa câu sai, nghe và chép lại, gõ từ còn thiếu.
 - Thẻ từ ôn cách quãng (hơn 1.600 thẻ), có giọng đọc; tự thêm thẻ của riêng bạn.
 - Sổ lỗi sai: câu làm sai quay lại sau 1, 3, 7, 21 ngày; trang Tiến độ có tỷ lệ đúng theo từng kỹ năng.
-- Sổ tay: 150 mẫu câu theo tình huống, 20 email mẫu, 12 chuyên đề kiến thức tự động hóa (cảm biến, PLC, HMI/SCADA, biến tần, khởi động động cơ, servo, truyền thông công nghiệp, an toàn máy, khí nén, tủ điều khiển, IIoT).
+- Sổ tay: 170 mẫu câu theo tình huống, 25 email mẫu (có nhóm cho IT Sales), 12 chuyên đề kiến thức tự động hóa (cảm biến, PLC, HMI/SCADA, biến tần, khởi động động cơ, servo, truyền thông công nghiệp, an toàn máy, khí nén, tủ điều khiển, IIoT) và 12 chuyên đề kiến thức IT (hạ tầng, mạng LAN/Wi-Fi, đường truyền và WAN, máy chủ và ảo hóa, điện toán đám mây, trung tâm dữ liệu, an ninh mạng, sao lưu và khôi phục, phần mềm doanh nghiệp, IoT và nhà thông minh, AI, triển khai dự án và SLA).
 
 ## Chạy
 

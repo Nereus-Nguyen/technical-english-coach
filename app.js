@@ -218,11 +218,11 @@ function chName(ch) { return (ch >= 16 ? '' : 'Chương ' + ch + '. ') + (L.chap
 function secName(sec) {
   if (sec === 'my') return 'Thẻ của tôi';
   if (byL[sec]) return 'Bài: ' + byL[sec].title;
-  const tp = R && R.auto.find(x => x.id === sec); if (tp) return 'Tự động hóa: ' + tp.vi;
+  const ft = R && /^[ai]\d+$/.test(sec) && findTopic(sec); if (ft) return ft.st.name + ': ' + ft.tp.vi;
   const s = L.sections.find(x => x.sec === sec); return s ? sec + ' ' + s.title : sec;
 }
 function cardHTML(c, back, mode) {
-  const e = S.srs[c.n], tag = mode === 'preview' ? 'Tra cứu' : !e ? 'Thẻ mới' : e[REPS] === 0 && e[FIRST] === 0 ? (c.ch === 18 ? 'Thẻ mới' : c.ch === 19 ? 'Tự động hóa' : 'Từ bài học') : e[REPS] === 0 || e[IVL] === 0 ? 'Học lại' : 'Ôn tập';
+  const e = S.srs[c.n], tag = mode === 'preview' ? 'Tra cứu' : !e ? 'Thẻ mới' : e[REPS] === 0 && e[FIRST] === 0 ? (c.ch === 18 ? 'Thẻ mới' : c.ch === 19 ? 'Tự động hóa' : c.ch === 20 ? 'Kiến thức IT' : 'Từ bài học') : e[REPS] === 0 || e[IVL] === 0 ? 'Học lại' : 'Ôn tập';
   let h = '<div class="row" style="justify-content:space-between"><span class="pos">' + esc(secName(c.sec)) + '</span><span class="pos">' + tag + (c.ch === 18 ? '' : ' · mục ' + c.n) + '</span></div>'
     + '<div class="term">' + esc(c.term) + '</div><div class="ipa">' + esc(c.ipa) + '</div><div class="pos">' + esc(c.pos) + '</div>'
     + '<div class="row"><button type="button" class="spk" data-say="' + esc(c.term) + '">Nghe</button>'
@@ -830,7 +830,7 @@ function renderProg() {
   $('pSk').innerHTML = Object.keys(SKILL).filter(k => S.st[k] && S.st[k][1]).map(k => { const [o, n] = S.st[k], p = Math.round(100 * o / n); return '<div class="chb"><span>' + esc(SKILL[k]) + ' <span class="mut">(' + n + ' câu)</span></span><span class="t"><b style="width:' + p + '%' + (p < 60 ? ';background:var(--warn)' : '') + '"></b></span><span class="mut" title="' + o + '/' + n + ' câu đúng">' + p + '% đúng</span></div>'; }).join('') || '<p class="small mut">Chưa có dữ liệu. Làm bài học, bài kiểm tra hay câu hỏi tự động hóa, app sẽ tính tỷ lệ đúng theo từng kỹ năng.</p>';
   const mN = Object.keys(S.mis).length, mD = misDue().length;
   $('pMis').innerHTML = mN ? 'Sổ lỗi sai đang có <b>' + mN + '</b> câu, <b>' + mD + '</b> câu đến hạn hôm nay. ' + (mD ? '<a href="#loi-sai">Ôn ngay</a>' : '') : 'Sổ lỗi sai đang trống.';
-  $('pCh').innerHTML = [...L.route, 17, 18, 19].filter(ch => (byCh[ch] || []).length).map(ch => {
+  $('pCh').innerHTML = [...L.route, 17, 18, 19, 20].filter(ch => (byCh[ch] || []).length).map(ch => {
     const cs = byCh[ch] || [], ln = cs.filter(c => S.srs[c.n] && S.srs[c.n][REPS] > 0).length, mt = cs.filter(c => S.srs[c.n] && S.srs[c.n][IVL] >= 21).length;
     return '<div class="chb"><span>' + esc(chName(ch)) + '</span><span class="t" style="position:relative"><b style="width:' + (100 * ln / cs.length) + '%"></b><b class="m" style="position:absolute;top:0;left:0;width:' + (100 * mt / cs.length) + '%"></b></span><span class="mut">' + ln + '/' + cs.length + '</span></div>';
   }).join('');
@@ -863,7 +863,7 @@ $('pImp').addEventListener('change', async e => {
 });
 
 /* ---------- thống kê kỹ năng và sổ lỗi sai ---------- */
-const SKILL = { v: 'Từ vựng', t: 'Gõ từ còn thiếu', g: 'Ngữ pháp', f: 'Sửa câu sai', l: 'Nghe hiểu', d: 'Nghe chép', r: 'Đọc hiểu', k: 'Kiểm tra cuối cấp', a: 'Tự động hóa' };
+const SKILL = { v: 'Từ vựng', t: 'Gõ từ còn thiếu', g: 'Ngữ pháp', f: 'Sửa câu sai', l: 'Nghe hiểu', d: 'Nghe chép', r: 'Đọc hiểu', k: 'Kiểm tra cuối cấp', a: 'Tự động hóa', i: 'Kiến thức IT' };
 const MIV = [1, 3, 7, 21];
 function rec(kind, ok, key) {
   const a = S.st[kind] || [0, 0]; S.st[kind] = [a[0] + (ok ? 1 : 0), a[1] + 1];
@@ -950,7 +950,7 @@ function curItem() { if (!mItem || mItem.k !== mCur) mItem = Object.assign({ k: 
 function misQ(k) {
   const [ty, a, b] = k.split('|');
   if (ty === 'k') { const q = K.tests[a] && K.tests[a][+b]; return q && { ty, q, src: 'Kiểm tra cuối cấp ' + LVN[+a] }; }
-  if (ty === 'a') { const tp = R && R.auto[+a], q = tp && tp.quiz[+b]; return q && { ty, q, src: 'Tự động hóa: ' + tp.vi }; }
+  if (ty === 'a' || ty === 'i') { const st = TSET[ty === 'a' ? 'td' : 'it'], tp = R && st.list()[+a], q = tp && tp.quiz[+b]; return q && { ty, q, src: st.name + ': ' + tp.vi }; }
   const l = byL[a]; if (!l) return null;
   const src = 'Bài: ' + l.title;
   if (ty === 'v') { const v = l.vocab[+b]; if (!v) return null; const others = shuffle(l.vocab.length).filter(j => j !== +b).slice(0, 2).map(j => l.vocab[j].t); return { ty, src: src + ' · Từ vựng', q: { q: 'Từ nào có nghĩa: "' + v.m + '"?', o: [v.t, ...others], a: 0, x: v.t + ' ' + v.ipa + ': ' + v.m + '. ' + v.en } }; }
@@ -1049,15 +1049,21 @@ $('myUl').addEventListener('click', e => {
 /* ---------- sổ tay: mẫu câu, email mẫu, kiến thức tự động hóa ---------- */
 let soMode = 'ph', soTopic = null;
 const tdAns = {};
+const TSET = {
+  td: { list: () => R.auto, rk: 'a', hash: 'tu-dong-hoa', name: 'Tự động hóa', title: 'Kiến thức tự động hóa', intro: '12 chuyên đề cho kỹ sư kinh doanh: hiểu thiết bị, nói chuyện được với khách và tư vấn đúng. Mỗi chuyên đề có thuật ngữ, cách nói với khách, câu khách hay hỏi, lưu ý khi tư vấn và 4 câu kiểm tra.' },
+  it: { list: () => R.it || [], rk: 'i', hash: 'kien-thuc-it', name: 'IT', title: 'Kiến thức IT', intro: '12 chuyên đề cho người bán giải pháp công nghệ: mạng, đường truyền, máy chủ, đám mây, trung tâm dữ liệu, bảo mật, sao lưu, phần mềm, IoT, AI và triển khai dự án. Cùng cấu trúc với phần tự động hóa.' }
+};
+const topicSet = id => TSET[String(id)[0] === 'i' ? 'it' : 'td'];
+function findTopic(id) { const st = topicSet(id), arr = st.list(), i = arr.findIndex(x => x.id === id); return i < 0 ? null : { st, i, tp: arr[i] }; }
 const hl = t => esc(t).replace(/\[([^\]]+)\]/g, '<mark class="ph">[$1]</mark>');
 function copyTxt(text, btn) { navigator.clipboard.writeText(text).then(() => { btn.textContent = 'Đã chép'; }, () => { btn.textContent = 'Không chép được'; }); }
 function renderSoTay() {
   if (!R) return;
   const q = fold($('soQ').value.trim());
-  $('soQ').parentElement.classList.toggle('hide', soMode === 'td');
+  $('soQ').parentElement.classList.toggle('hide', !!TSET[soMode]);
   if (soMode === 'ph') {
     $('h-st').textContent = 'Mẫu câu theo tình huống';
-    $('soIntro').textContent = 'Khoảng 150 câu hay dùng khi đi làm, tra theo tình huống. Bấm Nghe để luyện phát âm, Chép để dán vào email hay tin nhắn, + Thẻ để đưa câu vào phần ôn.';
+    $('soIntro').textContent = 'Khoảng ' + Math.round(R.phrases.reduce((n, g) => n + g.items.length, 0) / 10) * 10 + ' câu hay dùng khi đi làm, tra theo tình huống. Bấm Nghe để luyện phát âm, Chép để dán vào email hay tin nhắn, + Thẻ để đưa câu vào phần ôn.';
     $('soBody').innerHTML = R.phrases.map(g => {
       const items = g.items.filter(([en, vi]) => !q || fold(en + ' ' + vi + ' ' + g.t).includes(q));
       if (!items.length) return '';
@@ -1065,27 +1071,29 @@ function renderSoTay() {
     }).join('') || '<p class="mut">Không tìm thấy câu phù hợp.</p>';
   } else if (soMode === 'em') {
     $('h-st').textContent = 'Email mẫu';
-    $('soIntro').textContent = '20 email hay gặp trong công việc kinh doanh kỹ thuật. Phần trong ngoặc vuông là chỗ bạn điền thông tin của mình.';
+    $('soIntro').textContent = R.emails.length + ' email hay gặp trong công việc kinh doanh kỹ thuật, có cả nhóm cho IT Sales. Phần trong ngoặc vuông là chỗ bạn điền thông tin của mình.';
     $('soBody').innerHTML = R.emails.filter(m => !q || fold(m.t + ' ' + m.when + ' ' + m.subj + ' ' + m.body).includes(q)).map(m => '<details class="emd"><summary><b>' + esc(m.t) + '</b><span class="small mut"> · ' + esc(m.when) + '</span></summary><p class="small"><b>Subject:</b> ' + hl(m.subj) + '</p><pre class="emb">' + hl(m.body) + '</pre><div class="row"><button type="button" class="spk" data-copy="' + esc('Subject: ' + m.subj + '\n\n' + m.body) + '">Chép email</button><button type="button" class="spk" data-say="' + esc(m.body.replace(/\[[^\]]*\]/g, '')) + '">Nghe</button></div></details>').join('') || '<p class="mut">Không tìm thấy email phù hợp.</p>';
   } else if (!soTopic) {
-    $('h-st').textContent = 'Kiến thức tự động hóa';
-    $('soIntro').textContent = '12 chuyên đề cho kỹ sư kinh doanh: hiểu thiết bị, nói chuyện được với khách và tư vấn đúng. Mỗi chuyên đề có thuật ngữ, cách nói với khách, câu khách hay hỏi, lưu ý khi tư vấn và 4 câu kiểm tra.';
-    $('soBody').innerHTML = '<div class="tdg">' + R.auto.map((tp, i) => { const sc = tdScore(i); return '<a class="tdc" href="#td-' + tp.id + '"><span class="k">Chuyên đề ' + (i + 1) + (sc ? ' · ' + sc : '') + '</span><b>' + esc(tp.vi) + '</b><span class="small mut">' + esc(tp.en) + '</span></a>'; }).join('') + '</div>';
+    const st = TSET[soMode];
+    $('h-st').textContent = st.title;
+    $('soIntro').textContent = st.intro;
+    $('soBody').innerHTML = '<div class="tdg">' + st.list().map((tp, i) => { const sc = tdScore(tp); return '<a class="tdc" href="#td-' + tp.id + '"><span class="k">Chuyên đề ' + (i + 1) + (sc ? ' · ' + sc : '') + '</span><b>' + esc(tp.vi) + '</b><span class="small mut">' + esc(tp.en) + '</span></a>'; }).join('') + '</div>';
   } else renderTopic();
 }
-function tdScore(i) { const tp = R.auto[i], n = tp.quiz.filter((q, qi) => tdAns[i + '_' + qi] != null).length; return n === tp.quiz.length ? 'đúng ' + tp.quiz.filter((q, qi) => tdAns[i + '_' + qi] === q.a).length + '/' + n : ''; }
+function tdScore(tp) { const n = tp.quiz.filter((q, qi) => tdAns[tp.id + '_' + qi] != null).length; return n === tp.quiz.length ? 'đúng ' + tp.quiz.filter((q, qi) => tdAns[tp.id + '_' + qi] === q.a).length + '/' + n : ''; }
 function renderTopic() {
-  const i = R.auto.findIndex(x => x.id === soTopic), tp = R.auto[i]; if (!tp) { soTopic = null; renderSoTay(); return; }
+  const ft = findTopic(soTopic); if (!ft) { soTopic = null; renderSoTay(); return; }
+  const tp = ft.tp;
   $('h-st').textContent = tp.vi; $('soIntro').textContent = tp.en;
   const sched = tp.terms.filter(t => S.srs[t.n]).length;
-  let h = '<p><a href="#tu-dong-hoa" class="small">← Tất cả chuyên đề</a></p>' + tp.intro.map(p => '<p>' + esc(p) + '</p>').join('')
+  let h = '<p><a href="#' + ft.st.hash + '" class="small">← Tất cả chuyên đề ' + esc(ft.st.name) + '</a></p>' + tp.intro.map(p => '<p>' + esc(p) + '</p>').join('')
     + '<h3>Thành phần chính</h3><ul class="gp">' + tp.parts.map(([en, vi]) => '<li><b>' + esc(en) + '</b>: ' + esc(vi) + '</li>').join('') + '</ul>'
     + '<h3>Thuật ngữ</h3>' + tp.terms.map(v => '<div class="vw"><div><b class="vt">' + esc(v.t) + '</b> <span class="ipa">' + esc(v.ipa) + '</span> <span class="pos">' + esc(v.pos) + '</span><div><b>' + esc(v.m) + '</b></div><div class="small">' + esc(v.en) + '</div><div class="small mut">' + esc(v.vi) + '</div></div><div class="row" style="align-items:flex-start">' + sayBtn(v.t) + '<button type="button" class="spk" data-say="' + esc(v.en) + '">Câu</button></div></div>').join('')
     + '<p class="row" style="margin-top:12px"><button type="button" class="' + (sched === tp.terms.length ? '' : 'pri') + '" id="tdCards">' + (sched === tp.terms.length ? 'Đã có trong thẻ ôn' : 'Đưa ' + tp.terms.length + ' thuật ngữ vào thẻ ôn') + '</button></p>'
     + '<h3>Cách nói với khách</h3><ul class="exl">' + tp.say.map(([en, vi]) => '<li><div><div>' + esc(en) + '</div><div class="vi">' + esc(vi) + '</div></div>' + sayBtn(en) + '</li>').join('') + '</ul>'
     + '<h3>Khách hay hỏi</h3>' + tp.faq.map(([q, a, vi]) => '<div class="faq"><p><b>' + esc(q) + '</b> ' + sayBtn(q) + '</p><p>' + esc(a) + ' ' + sayBtn(a) + '</p><p class="small mut">' + esc(vi) + '</p></div>').join('')
     + '<h3>Lưu ý khi tư vấn</h3><ul class="gp">' + tp.tips.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>'
-    + '<h3>Kiểm tra nhanh</h3><ol class="qz">' + tp.quiz.map((q, qi) => { const k = i + '_' + qi, ord = lOrd['td' + k] || (lOrd['td' + k] = shuffle(q.o.length)), a = tdAns[k]; return '<li><p>' + esc(q.q) + '</p><div class="opts">' + ord.map(oi => '<button type="button" data-tdq="' + k + '" data-o="' + oi + '" class="' + (a == null ? '' : oi === q.a ? 'ok' : oi === a ? 'no' : '') + '"' + (a != null ? ' disabled' : '') + '>' + esc(q.o[oi]) + '</button>').join('') + '</div>' + (a != null ? '<div class="why">' + (a === q.a ? 'Đúng. ' : 'Chưa đúng. ') + esc(q.x) + '</div>' : '') + '</li>'; }).join('') + '</ol>'
+    + '<h3>Kiểm tra nhanh</h3><ol class="qz">' + tp.quiz.map((q, qi) => { const k = tp.id + '_' + qi, ord = lOrd['td' + k] || (lOrd['td' + k] = shuffle(q.o.length)), a = tdAns[k]; return '<li><p>' + esc(q.q) + '</p><div class="opts">' + ord.map(oi => '<button type="button" data-tdq="' + k + '" data-o="' + oi + '" class="' + (a == null ? '' : oi === q.a ? 'ok' : oi === a ? 'no' : '') + '"' + (a != null ? ' disabled' : '') + '>' + esc(q.o[oi]) + '</button>').join('') + '</div>' + (a != null ? '<div class="why">' + (a === q.a ? 'Đúng. ' : 'Chưa đúng. ') + esc(q.x) + '</div>' : '') + '</li>'; }).join('') + '</ol>'
     + (tp.rel.length ? '<h3>Bài học liên quan</h3><ul class="gp">' + tp.rel.filter(id => byL[id]).map(id => '<li><a href="#bai-' + id + '">' + esc('Cấp ' + LVN[byL[id].lv] + ' · ' + byL[id].title) + '</a></li>').join('') + '</ul>' : '');
   $('soBody').innerHTML = h;
 }
@@ -1095,9 +1103,9 @@ $('soBody').addEventListener('click', e => {
   const ap = e.target.closest('[data-addph]');
   if (ap) { const t = ap.dataset.addph; if (C.some(c => c.ch === 18 && fold(c.term) === fold(t))) { ap.textContent = 'Đã có'; return; } newMyCard(t, ap.dataset.vi, '', {}); ap.textContent = 'Đã thêm'; return; }
   const tq = e.target.closest('[data-tdq]');
-  if (tq) { const k = tq.dataset.tdq; if (tdAns[k] != null) return; const [i, qi] = k.split('_').map(Number), q = R.auto[i].quiz[qi]; tdAns[k] = +tq.dataset.o; rec('a', tdAns[k] === q.a, 'a|' + i + '|' + qi); const y = scrollY; renderTopic(); scrollTo(0, y); return; }
+  if (tq) { const k = tq.dataset.tdq; if (tdAns[k] != null) return; const [id, qs] = k.split('_'), qi = +qs, ft = findTopic(id), q = ft.tp.quiz[qi]; tdAns[k] = +tq.dataset.o; rec(ft.st.rk, tdAns[k] === q.a, ft.st.rk + '|' + ft.i + '|' + qi); const y = scrollY; renderTopic(); scrollTo(0, y); return; }
   if (e.target.id === 'tdCards') {
-    const tp = R.auto.find(x => x.id === soTopic), t = today(); let add = false;
+    const tp = findTopic(soTopic).tp, t = today(); let add = false;
     tp.terms.forEach(v => { if (!S.srs[v.n]) { S.srs[v.n] = [t, 0, 2.5, 0, 0, 0]; add = true; } });
     if (add) { persist('srs'); buildQueue(); }
     const y = scrollY; renderTopic(); scrollTo(0, y);
@@ -1106,7 +1114,7 @@ $('soBody').addEventListener('click', e => {
 
 /* ---------- định tuyến ---------- */
 const VIEWS = ['home', 'lo-trinh', 'bai', 'kiem-tra', 'the-tu', 'loi-sai', 'so-tay', 'nghe-noi', 'datasheet', 'email', 'phong-van', 'tien-do'];
-const ONTAP = ['the-tu', 'loi-sai'], SOTAY = { 'so-tay': 'ph', 'email-mau': 'em', 'tu-dong-hoa': 'td' };
+const ONTAP = ['the-tu', 'loi-sai'], SOTAY = { 'so-tay': 'ph', 'email-mau': 'em', 'tu-dong-hoa': 'td', 'kien-thuc-it': 'it' };
 const PRACT = ['nghe-noi', 'datasheet', 'email', 'phong-van'];
 function route() {
   if (!L || !K) return;
@@ -1117,7 +1125,7 @@ function route() {
   const km = /^kiem-tra-([123])$/.exec(h); if (km) { v = 'kiem-tra'; if (kLv !== +km[1]) { kLv = +km[1]; delete $('kGo').dataset.warn; } }
   let sub = h;
   if (SOTAY[h]) { v = 'so-tay'; soMode = SOTAY[h]; soTopic = null; }
-  if (h.startsWith('td-')) { v = 'so-tay'; soMode = 'td'; soTopic = h.slice(3); sub = 'tu-dong-hoa'; }
+  if (h.startsWith('td-')) { v = 'so-tay'; soTopic = h.slice(3); soMode = soTopic[0] === 'i' ? 'it' : 'td'; sub = TSET[soMode].hash; }
   if (!VIEWS.includes(v)) v = 'home';
   VIEWS.forEach(x => $('v-' + x).classList.toggle('hide', x !== v));
   const grp = PRACT.includes(v) ? 'nghe-noi' : ONTAP.includes(v) ? 'the-tu' : (v === 'bai' || v === 'kiem-tra') ? 'lo-trinh' : v;
@@ -1187,7 +1195,7 @@ async function boot(hd) {
   S.my.forEach(addMyCard);
   K.lessons.forEach(l => { byL[l.id] = l; });
   Object.values(byCh).forEach(a => a.sort((x, y) => x.n - y.n));
-  $('src').innerHTML = '<option value="route">Theo lộ trình (khuyên dùng)</option>' + [...L.route, 19].map(ch => '<option value="' + ch + '">' + esc(chName(ch)) + '</option>').join('');
+  $('src').innerHTML = '<option value="route">Theo lộ trình (khuyên dùng)</option>' + [...L.route, 19, 20].map(ch => '<option value="' + ch + '">' + esc(chName(ch)) + '</option>').join('');
   $('loading').remove();
   renderDlgTabs(); renderDlg(); renderDs(); renderEmail(); renderRp();
   rerender();
